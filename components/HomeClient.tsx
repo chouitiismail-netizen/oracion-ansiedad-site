@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useId } from 'react';
 import Hero from './Hero';
 import PrayerCard from './PrayerCard';
 import type { PageData } from '../lib/content';
@@ -13,6 +13,8 @@ interface HomeClientProps {
 export default function HomeClient({ allPages }: HomeClientProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const searchId = useId();
+  const categoryId = useId();
 
   // Filter spiritual pages only
   const spiritualPages = useMemo(() => allPages, [allPages]);
@@ -55,10 +57,16 @@ export default function HomeClient({ allPages }: HomeClientProps) {
       pages = pages.filter(p => p.category === selectedCategory);
     }
 
-    // Remove curated pages
-    const curatedSlugs = new Set([...START_HERE_SLUGS, ...FEATURED_SLUGS, PRIMARY_PRAYER_SLUG]);
-    return pages.filter(p => !curatedSlugs.has(p.slug));
+    // Remove curated pages when not filtering
+    if (!searchQuery && selectedCategory === 'all') {
+      const curatedSlugs = new Set([...START_HERE_SLUGS, ...FEATURED_SLUGS, PRIMARY_PRAYER_SLUG]);
+      return pages.filter(p => !curatedSlugs.has(p.slug));
+    }
+
+    return pages;
   }, [searchQuery, selectedCategory, spiritualPages]);
+
+  const capitalizeFirst = (str: string) => str.charAt(0).toUpperCase() + str.slice(1);
 
   return (
     <div className="min-h-screen">
@@ -74,66 +82,115 @@ export default function HomeClient({ allPages }: HomeClientProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 space-y-16">
         {/* Comienza Aquí Section */}
         {!searchQuery && startHerePages.length > 0 && (
-          <section>
-            <div className="mb-8">
-              <h2 className="text-2xl md:text-3xl font-bold text-[var(--foreground)] mb-2">
+          <section aria-labelledby="start-here-heading">
+            <header className="mb-8">
+              <h2
+                id="start-here-heading"
+                className="text-2xl md:text-3xl font-bold text-[var(--foreground)] mb-2"
+              >
                 Comienza aquí
               </h2>
               <p className="text-[var(--muted)]">
                 Las oraciones esenciales para calmar la ansiedad y encontrar paz
               </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </header>
+            <ul
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              role="list"
+              aria-label="Oraciones para comenzar"
+            >
               {startHerePages.map((page) => (
-                <PrayerCard key={page.slug} page={page} />
+                <li key={page.slug}>
+                  <PrayerCard page={page} />
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
 
         {/* Destacadas Section */}
         {!searchQuery && featuredPages.length > 0 && (
-          <section>
-            <div className="mb-8">
-              <h2 className="text-2xl md:text-3xl font-bold text-[var(--foreground)] mb-2">
+          <section aria-labelledby="featured-heading">
+            <header className="mb-8">
+              <h2
+                id="featured-heading"
+                className="text-2xl md:text-3xl font-bold text-[var(--foreground)] mb-2"
+              >
                 Destacadas
               </h2>
               <p className="text-[var(--muted)]">
                 Oraciones para situaciones específicas que generan ansiedad
               </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </header>
+            <ul
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              role="list"
+              aria-label="Oraciones destacadas"
+            >
               {featuredPages.map((page) => (
-                <PrayerCard key={page.slug} page={page} />
+                <li key={page.slug}>
+                  <PrayerCard page={page} />
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
 
         {/* Search and Filter Section */}
-        <section>
-          <div className="mb-8">
-            <h2 className="text-2xl md:text-3xl font-bold text-[var(--foreground)] mb-6">
+        <section aria-labelledby="all-prayers-heading">
+          <header className="mb-8">
+            <h2
+              id="all-prayers-heading"
+              className="text-2xl md:text-3xl font-bold text-[var(--foreground)] mb-6"
+            >
               {searchQuery || selectedCategory !== 'all' ? 'Resultados de búsqueda' : 'Todas las oraciones'}
             </h2>
 
             {/* Search Input */}
             <div className="mb-4">
-              <input
-                type="search"
-                placeholder="Buscar oraciones por tema, palabra clave..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full max-w-2xl px-4 py-3 bg-[var(--card)] border border-[var(--border)] rounded-xl text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent"
-              />
+              <label htmlFor={searchId} className="sr-only">
+                Buscar oraciones
+              </label>
+              <div className="relative">
+                <svg
+                  className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--muted)]"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+                <input
+                  id={searchId}
+                  type="search"
+                  placeholder="Buscar oraciones por tema, palabra clave..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full max-w-2xl pl-12 pr-4 py-3 bg-[var(--card)] border border-[var(--border)] rounded-xl text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent"
+                  aria-describedby={`${searchId}-description`}
+                />
+              </div>
+              <p id={`${searchId}-description`} className="sr-only">
+                Escribe para buscar oraciones por título, descripción o palabras clave
+              </p>
             </div>
 
             {/* Category Chips */}
             {categories.length > 1 && (
-              <div className="flex flex-wrap gap-2">
+              <div role="group" aria-labelledby={categoryId} className="flex flex-wrap gap-2">
+                <span id={categoryId} className="sr-only">
+                  Filtrar por categoría
+                </span>
                 <button
                   onClick={() => setSelectedCategory('all')}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                  aria-pressed={selectedCategory === 'all'}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 ${
                     selectedCategory === 'all'
                       ? 'bg-[var(--accent)] text-white'
                       : 'bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--accent)]'
@@ -145,35 +202,49 @@ export default function HomeClient({ allPages }: HomeClientProps) {
                   <button
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                    aria-pressed={selectedCategory === cat}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 ${
                       selectedCategory === cat
                         ? 'bg-[var(--accent)] text-white'
                         : 'bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--accent)]'
                     }`}
                   >
-                    {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                    {capitalizeFirst(cat)}
                   </button>
                 ))}
               </div>
             )}
-          </div>
+          </header>
 
           {/* Results Count */}
           {(searchQuery || selectedCategory !== 'all') && (
-            <p className="text-sm text-[var(--muted)] mb-6">
+            <p
+              className="text-sm text-[var(--muted)] mb-6"
+              role="status"
+              aria-live="polite"
+            >
               {filteredPages.length} {filteredPages.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}
             </p>
           )}
 
           {/* Prayer Grid */}
           {filteredPages.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <ul
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              role="list"
+              aria-label="Lista de oraciones"
+            >
               {filteredPages.map((page) => (
-                <PrayerCard key={page.slug} page={page} />
+                <li key={page.slug}>
+                  <PrayerCard page={page} />
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <div className="text-center py-12 bg-[var(--card)] border border-[var(--border)] rounded-xl">
+            <div
+              className="text-center py-12 bg-[var(--card)] border border-[var(--border)] rounded-xl"
+              role="status"
+            >
               <p className="text-[var(--muted)] text-lg">
                 No se encontraron oraciones que coincidan con tu búsqueda
               </p>
@@ -182,7 +253,7 @@ export default function HomeClient({ allPages }: HomeClientProps) {
                   setSearchQuery('');
                   setSelectedCategory('all');
                 }}
-                className="mt-4 text-[var(--accent)] hover:text-[var(--accent-dark)] font-medium"
+                className="mt-4 text-[var(--accent)] hover:text-[var(--accent-dark)] font-medium focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 rounded-md px-3 py-1"
               >
                 Limpiar filtros
               </button>
